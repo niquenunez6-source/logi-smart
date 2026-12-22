@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2457C5">
+<meta name="description" content="Inteligência e Gestão Logística">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LOGI SMART">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon-48.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>LOGI SMART · Inteligência que move a logística</title>
 <style>
 :root{--bg:#F4F2EC;--card:#fff;--ink:#11222E;--muted:#4A5866;--line:#D9D4C7;--blue:#2457C5;--green:#17714A;--amber:#8A5300;--red:#B3261E;--greenbg:#E0F0E7;--amberbg:#FCE9B8;--redbg:#F6D4CE;--soft:#EEF3FC;color-scheme:light}
@@ -61,11 +69,16 @@ canvas#map{width:100%;height:540px;border:1px solid var(--line);border-radius:12
 .checks{display:flex;flex-wrap:wrap;gap:6px 18px}.checks label{display:flex;gap:6px;align-items:center;font-size:15px}
 .mono{font-family:ui-monospace,Consolas,monospace;font-size:13px}
 @media print{.top,.bar2,.noprint,.warn,#toast{display:none!important}.tab:not(.active){display:none!important}body{background:#fff}.card{border:0;padding:0}}
+.pwa-bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-left:auto}
+.pwa-bar button{background:#6B2FA0;font-size:14px;padding:6px 12px}
+#updBar{position:fixed;left:12px;right:12px;bottom:12px;background:#4A2A8C;color:#fff;padding:12px 16px;border-radius:12px;z-index:10;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 4px 18px rgba(0,0,0,.3)}
+#updBar button{background:#fff;color:#4A2A8C}
+#netBadge{font-size:13px;background:#FCE9B8;color:#5a3a00;padding:2px 10px;border-radius:999px}
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="brand"><h1>LOGI SMART</h1><p>Inteligência que move a logística · Macaé/RJ</p></div>
+  <div class="brand"><h1>LOGI SMART</h1><p>Inteligência que move a logística · Macaé/RJ</p><span class="pwa-bar noprint"><span id="netBadge" class="hidden">Sem internet · interface offline</span><button id="btnInstall" type="button" class="hidden">Instalar aplicativo</button></span></div>
   <nav id="tabs" role="tablist" aria-label="Módulos"></nav>
 </header>
 <div class="bar2 noprint" id="bar">
@@ -76,6 +89,7 @@ canvas#map{width:100%;height:540px;border:1px solid var(--line);border-radius:12
   <span class="note" id="cnt" role="status"></span>
 </div>
 <div class="warn hidden" id="demoBanner">Há dados de DEMONSTRAÇÃO (fictícios) neste sistema. <button class="sec sm" id="btnDelDemo" type="button">Apagar dados de demonstração</button></div>
+<div id="updBar" class="hidden noprint"><span>Há uma nova versão do LOGI SMART.</span><button type="button" id="btnUpd">Atualizar agora</button></div>
 <div class="warn hidden" id="dbWarn">Este navegador bloqueou o armazenamento local. Os dados vão sumir ao fechar a página. Use outra janela (não anônima) ou outro navegador e faça backups em "Dados e LGPD".</div>
 
 <main>
@@ -176,6 +190,11 @@ canvas#map{width:100%;height:540px;border:1px solid var(--line);border-radius:12
     <div class="row"><button class="sec" id="rtAnon" type="button">Anonimizar localização antiga</button><button class="sec" id="rtDel" type="button">Apagar registros antigos</button><button class="dan" id="rtAll" type="button">Apagar TUDO</button></div>
     <ul class="note"><li>O sistema guarda só as colunas que você escolheu na importação.</li><li>Não há rastreamento de entregadores. O sistema não coleta localização de celular. Qualquer rastreamento futuro exige finalidade, transparência e base legal.</li><li>Este é um sistema local de um usuário. Perfis de acesso, separação de dados entre transportadoras e registro de acessos exigem a versão com servidor (próxima fase).</li><li>Evite importar nome do destinatário, telefone e documento: não são necessários para as análises.</li></ul></div>
   <div class="card"><h2>O que este sistema faz e o que ainda não faz</h2><ul class="note"><li><b>Faz:</b> importa CSV/Excel, acumula histórico, relatórios mensal e anual, capacidade por entregador, distribuição sugerida por zona, mapa próprio, áreas, regiões críticas, geocodificação com cache e revisão humana, backup.</li><li><b>Não faz (ainda):</b> roteirização por ruas com OR-Tools, distância e tempo pela malha viária, PostGIS, login multiusuário, integração direta com as transportadoras. As distâncias aqui são sempre em <b>linha reta</b>.</li></ul></div>
+  <div class="card" id="pwaCard"><h2>Aplicativo no celular (PWA)</h2>
+    <p class="note">Instalável pelo Chrome do Android. A interface abre sem internet; os dados continuam só neste aparelho (armazenamento local) e nunca ficam no cache do aplicativo. Cada aparelho tem seus próprios dados: use backup e restauração para levar de um para outro.</p>
+    <p>Situação: <b id="pwaStatus">verificando…</b> · Versão do aplicativo: <b id="pwaVer">—</b></p>
+    <div class="row"><button type="button" class="sec" id="btnInstall2">Instalar aplicativo</button><button type="button" class="sec" id="btnChkUpd">Verificar atualização</button></div>
+    <p class="note">Se o botão de instalar não aparecer: no Chrome, toque nos três pontinhos (⋮) e em "Instalar aplicativo" ou "Adicionar à tela inicial".</p></div>
 </section>
 </main>
 <div id="toast" class="hidden" role="status"></div>
@@ -597,6 +616,39 @@ function wire(){
   $('rtAll').addEventListener('click',async function(){if(prompt('Isso apaga TODOS os dados deste sistema. Digite APAGAR para confirmar.')!=='APAGAR')return;for(var i=0;i<STORES.length;i++)await dbClear(STORES[i]);P=[];IMPORTS=[];AREAS=[];GEOLOG=[];GC=new Map();SET=Object.assign({},DEF);dirty();refreshFilters();render();toast('Tudo apagado.');});
 }
 (async function init(){var ok=await openDB();wire();if(!ok)$('dbWarn').classList.remove('hidden');else await loadAll();applyPeriod();go('inicio');})();
+})();
+</script>
+<script>
+/* PWA: instalação, atualização e estado offline. Independente do restante do sistema. */
+(function(){
+  var $=function(i){return document.getElementById(i);},defer=null,reg=null,standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  function net(){$('netBadge').classList.toggle('hidden',navigator.onLine);}
+  window.addEventListener('online',net);window.addEventListener('offline',net);net();
+  function showInstall(on){['btnInstall','btnInstall2'].forEach(function(i){$(i).classList.toggle('hidden',!on);});}
+  showInstall(false);$('btnInstall2').classList.remove('hidden');
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();defer=e;showInstall(true);status();});
+  window.addEventListener('appinstalled',function(){defer=null;showInstall(false);$('btnInstall2').classList.add('hidden');status('instalado');});
+  function doInstall(){if(!defer){alert('Para instalar: toque nos três pontinhos (⋮) do Chrome e escolha "Instalar aplicativo" ou "Adicionar à tela inicial".');return;}defer.prompt();defer.userChoice.then(function(){defer=null;showInstall(false);});}
+  $('btnInstall').addEventListener('click',doInstall);$('btnInstall2').addEventListener('click',doInstall);
+  function status(x){var t=standalone?'rodando como aplicativo instalado':x==='instalado'?'instalado':defer?'pronto para instalar':'rodando no navegador';
+    if(!('serviceWorker' in navigator))t+=' · sem suporte offline neste navegador';else if(navigator.serviceWorker.controller)t+=' · interface disponível offline';
+    $('pwaStatus').textContent=t;if(standalone)$('btnInstall2').classList.add('hidden');}
+  status();
+  if(!('serviceWorker' in navigator)||!/^https?:$/.test(location.protocol))return;
+  var reloading=false;
+  navigator.serviceWorker.addEventListener('controllerchange',function(){if(reloading)return;if(!window.__hadController){window.__hadController=true;status();return;}reloading=true;location.reload();});
+  navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='VERSION')$('pwaVer').textContent=e.data.version;});
+  function askVer(){var c=navigator.serviceWorker.controller;if(c)c.postMessage('GET_VERSION');}
+  function waiting(w){if(!w||!navigator.serviceWorker.controller)return;$('updBar').classList.remove('hidden');$('btnUpd').onclick=function(){$('btnUpd').disabled=true;w.postMessage('SKIP_WAITING');};}
+  window.__hadController=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){reg=r;
+    if(r.waiting)waiting(r.waiting);
+    r.addEventListener('updatefound',function(){var n=r.installing;if(!n)return;n.addEventListener('statechange',function(){if(n.state==='installed')waiting(r.waiting||n);});});
+    navigator.serviceWorker.ready.then(function(){status();askVer();});askVer();
+    document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update().catch(function(){});});
+  }).catch(function(e){$('pwaStatus').textContent='erro ao ativar o modo offline: '+e.message;});
+  $('btnChkUpd').addEventListener('click',function(){if(!reg){alert('O modo offline não está ativo neste navegador.');return;}if(!navigator.onLine){alert('Sem internet agora. Tente novamente quando estiver conectado.');return;}
+    reg.update().then(function(){setTimeout(function(){if(reg.waiting)waiting(reg.waiting);else if(!reg.installing)alert('Você já está na versão mais recente.');},1200);}).catch(function(){alert('Não foi possível verificar agora.');});});
 })();
 </script>
 </body>
